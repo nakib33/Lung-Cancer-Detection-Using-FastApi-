@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lung Cancer Detection | CT Scan AI Explainability</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+
+  <header class="hero">
+    <nav class="nav">
+      <div class="brand"><span class="brand-mark">LC</span><span>LungCT AI</span></div>
+      <div class="pill-row">
+        <span class="pill">IQ-OTH/NCCD</span>
+        <span class="pill">EfficientNet-B0</span>
+        <span class="pill">Grad-CAM XAI</span>
+      </div>
+    </nav>
+    <section class="hero-grid">
+      <div>
+        <p class="eyebrow">AI-powered CT scan classification</p>
+        <h1>Lung Cancer Detection with Explainable AI</h1>
+        <p class="hero-copy">
+          Upload a lung CT image and get Benign, Malignant, or Normal prediction with confidence,
+          class probabilities, Grad-CAM attention, enhanced lung-window, pseudo-histology color view,
+          and edge/contour analysis.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#uploadCard">Start Analysis</a>
+          <a class="btn btn-ghost" href="#classesInfo">View Classes</a>
+        </div>
+      </div>
+      <div class="scan-card">
+        <div class="scan-ring">
+          <div class="lung-shape left"></div>
+          <div class="lung-shape right"></div>
+          <div class="scan-line"></div>
+        </div>
+        <p>Unknown non-CT photos are rejected automatically.</p>
+      </div>
+    </section>
+  </header>
+
+  <main class="main">
+    <section class="card upload-card" id="uploadCard">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Upload</p>
+          <h2>Analyze Lung CT Scan</h2>
+        </div>
+        <span class="status-dot {% if model_loaded %}ready{% else %}missing{% endif %}">
+          {% if model_loaded %}Model Ready{% else %}Train Model First{% endif %}
+        </span>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <div class="upload-icon">+</div>
+        <p class="drop-text">Drag & drop a lung CT image here</p>
+        <p class="drop-or">or click to browse JPG / PNG / BMP / TIFF</p>
+        <button class="btn btn-outline" type="button" onclick="document.getElementById('fileInput').click()">Browse File</button>
+      </div>
+
+      <div class="preview-wrap hidden" id="previewWrap">
+        <img id="previewImg" src="" alt="CT preview" class="preview-img" />
+        <button class="btn btn-sm btn-ghost" id="clearBtn" type="button">Clear</button>
+      </div>
+
+      <button class="btn btn-primary btn-full" id="analyzeBtn" disabled>
+        <span id="btnText">Analyze CT Scan</span>
+        <span class="spinner hidden" id="spinner"></span>
+      </button>
+    </section>
+
+    <section class="card unknown-card hidden" id="unknownCard">
+      <div class="warning-icon">!</div>
+      <h2>Unknown Image Not Accepted</h2>
+      <p id="unknownMsg">Please upload a lung CT scan similar to the supported dataset.</p>
+      <div class="metrics" id="unknownMetrics"></div>
+      <button class="btn btn-outline" id="unknownResetBtn" type="button">Try Another Image</button>
+    </section>
+
+    <section class="card result-card hidden" id="resultCard">
+      <div class="result-top">
+        <div class="result-badge" id="resultBadge"></div>
+        <div>
+          <p class="eyebrow">Prediction Result</p>
+          <h2 id="resultClass"></h2>
+          <p class="result-conf" id="resultConf"></p>
+        </div>
+      </div>
+
+      <div class="conf-badge hidden" id="confBadge">
+        <span class="conf-badge-icon" id="confBadgeIcon"></span>
+        <span id="confBadgeText"></span>
+      </div>
+
+      <div class="doctor-note" id="doctorNote"></div>
+
+      <div class="prob-section">
+        <h3>Probability Breakdown</h3>
+        <div id="probBars"></div>
+      </div>
+
+      <div class="xai-section">
+        <div class="section-heading">
+          <h3>Explainable AI & Doctor-Friendly Views</h3>
+          <p>All panels are generated from the uploaded CT image. Pseudo-histology is a color transformation, not biopsy histology.</p>
+        </div>
+        <div class="xai-grid">
+          <figure><img id="resultImg" src="" alt="Original CT" /><figcaption>Original CT</figcaption></figure>
+          <figure><img id="heatmapImg" src="" alt="Grad-CAM heatmap" /><figcaption>Grad-CAM Heatmap</figcaption></figure>
+          <figure><img id="overlayImg" src="" alt="Grad-CAM overlay" /><figcaption>Grad-CAM Overlay</figcaption></figure>
+          <figure><img id="lungWindowImg" src="" alt="Enhanced lung window" /><figcaption>Enhanced Lung Window</figcaption></figure>
+          <figure><img id="pseudoHistoImg" src="" alt="Pseudo histology color" /><figcaption>Pseudo-Histology Color</figcaption></figure>
+          <figure><img id="edgeMapImg" src="" alt="Edge contour map" /><figcaption>Edge / Contour Map</figcaption></figure>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <strong>Medical Disclaimer:</strong> This AI system is for educational and research use only.
+        It cannot replace radiologist, oncologist, pathology, biopsy, or clinical diagnosis.
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-primary" id="downloadBtn" type="button">Download PDF Report</button>
+        <button class="btn btn-outline" id="resetBtn" type="button">Analyze Another Scan</button>
+      </div>
+    </section>
+
+    <section class="card error-card hidden" id="errorCard">
+      <h3>Analysis Failed</h3>
+      <p id="errorMsg"></p>
+      <button class="btn btn-outline" id="errorResetBtn" type="button">Try Again</button>
+    </section>
+
+    <section class="card info-card" id="classesInfo">
+      <p class="eyebrow">Dataset Classes</p>
+      <h2>Detectable Lung CT Classes</h2>
+      <div class="classes-grid">
+        <article class="class-item benign"><h3>Benign</h3><p>Non-malignant lesion/case pattern from the IQ-OTH/NCCD CT dataset.</p></article>
+        <article class="class-item malignant"><h3>Malignant</h3><p>Patterns associated with malignant lung cancer CT cases. Requires urgent specialist review.</p></article>
+        <article class="class-item normal"><h3>Normal</h3><p>CT case pattern closest to normal lungs in the training dataset.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">PyTorch • FastAPI • EfficientNet-B0 • Grad-CAM • Lung Cancer CT Detection</footer>
+  <script src="/static/js/main.js"></script>
+</body>
+</html>
